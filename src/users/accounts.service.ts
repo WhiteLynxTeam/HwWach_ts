@@ -295,11 +295,12 @@ export class AccountsService implements OnModuleInit {
     const roleId = this.resolveAssignableRole(dto.roleCode);
     const temp = await tempPassword(dto.password);
     const account = await this.dataSource.transaction(async (m) => {
-      let personId = dto.personId;
-      if (personId) {
-        const p = await m.findOne(Person, { where: { id: personId, organizationId: user.org } });
+      let personId: string;
+      if (dto.personId) {
+        const p = await m.findOne(Person, { where: { id: dto.personId, organizationId: user.org } });
         if (!p) throw new NotFoundException('Человек не найден');
         if (!p.isActive) throw new BadRequestException('Человек уволен');
+        personId = p.id;
       } else {
         if (!dto.lastName || !dto.firstName) throw new BadRequestException('Укажите фамилию и имя');
         const p = await m.save(Person, m.create(Person, {

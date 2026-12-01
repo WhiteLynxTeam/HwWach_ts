@@ -57,14 +57,22 @@ export class PersonsService {
     };
   }
 
-  async list(user: AuthUser, includeDismissed: boolean) {
+  async list(user: AuthUser, includeDismissed: boolean, includeInactiveAccounts = false) {
     const full = hasPerm(user, Perm.PERSONS_MANAGE);
     const where: any = { organizationId: user.org };
     if (!includeDismissed) where.isActive = true;
     const list = await this.persons.find({ where, order: { lastName: 'ASC', firstName: 'ASC' } });
     if (!full) return list.map((p) => this.view(p, false));
-    const accs = await this.accounts.find({ where: { organizationId: user.org, isActive: true } });
-    const byPerson = new Map(accs.map((a) => [a.personId, a]));
+    const accs = await this.accounts.find({
+      where: includeInactiveAccounts
+        ? { organizationId: user.org }
+        : { organizationId: user.org, isActive: true },
+      order: { isActive: 'DESC', createdAt: 'DESC', id: 'ASC' },
+    });
+    const byPerson = new Map<string, Account>();
+    for (const account of accs) {
+      if (!byPerson.has(account.personId)) byPerson.set(account.personId, account);
+    }
     return list.map((p) => this.view(p, true, byPerson.get(p.id)));
   }
 

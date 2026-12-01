@@ -28,6 +28,13 @@ export class PersonsController {
     return this.persons.list(user, includeDismissed === 'true');
   }
 
+  @Get('directory')
+  @RequirePerms(Perm.PERSONS_MANAGE)
+  @ApiOperation({ summary: 'Справочник сотрудников с состоянием доступа' })
+  async directory(@CurrentUser() user: AuthUser) {
+    return this.persons.list(user, false, true);
+  }
+
   @Post('me/mol-request')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Попросить признак МОЛ — утверждает админ' })

@@ -64,11 +64,12 @@ export class AdminHandoverService {
     const temp = await tempPassword();
     try {
       await this.dataSource.transaction(async (m) => {
-        let person: Person | null;
+        let person: Person;
         if (dto.personId) {
-          person = await m.findOne(Person, { where: { id: dto.personId, organizationId: user.org } });
-          if (!person) throw new NotFoundException('Человек не найден');
-          if (!person.isActive) throw new BadRequestException('Человек уволен');
+          const existingPerson = await m.findOne(Person, { where: { id: dto.personId, organizationId: user.org } });
+          if (!existingPerson) throw new NotFoundException('Человек не найден');
+          if (!existingPerson.isActive) throw new BadRequestException('Человек уволен');
+          person = existingPerson;
         } else if (dto.newPerson?.lastName && dto.newPerson?.firstName) {
           person = await m.save(Person, m.create(Person, {
             organizationId: user.org,
